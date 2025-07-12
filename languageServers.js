@@ -29,6 +29,13 @@ exports.servers = [
         nameEndsWith: ".c",
         connectionType: "stdio"
     }, {
+        endpointName: "cpp",
+        args: [
+            'clangd', ['--log=error']
+        ],
+        nameEndsWith: ".cpp",
+        connectionType: "stdio"
+    }, {
         endpointName: "r",
         args: [
             'r', ['--slave', '-e', 'languageserver::run()']
