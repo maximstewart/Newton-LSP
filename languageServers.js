@@ -36,6 +36,14 @@ exports.servers = [
         nameEndsWith: ".cpp",
         connectionType: "stdio"
     }, {
+        endpointName: "java",
+        args: [
+            'jdtls', []
+        ],
+        nameEndsWith: ".java",
+        connectionType: "stdio"
+    }, {
+
         endpointName: "r",
         args: [
             'r', ['--slave', '-e', 'languageserver::run()']
