@@ -2,12 +2,12 @@
 
 **Dockerfiles for Language Server Protocol (LSP) servers** - Containerized language servers for use with IDEs.
 
+## Note:
+Files under here were copied from https://github.com/lspcontainers/dockerfiles/servers. This README is modified from the repo as well.
+
 ## What is this?
 
 This sub repository provides **production-ready Docker containers** for 25+ Language Server Protocol (LSP) servers.
-
-## Note:
-Files under servers/ were copied from https://github.com/lspcontainers/dockerfiles/servers. The root dockerfile is primary and not part of the reference servers. This README is modified from the other repo.
 
 ### **How it works:**
 1. **Docker containers** provide isolated, reproducible LSP server environments
