@@ -48,14 +48,14 @@ exports.servers = [
     }, {
         endpointName: "java",
         args: [
-            'javals', ["jdtls"]
+            "jdtls"
         ],
         nameEndsWith: ".java",
         connectionType: "stdio"
     }, {
         endpointName: "java-other",
         args: [
-            'javals', ["java-language-server"]
+            "java-language-server"
         ],
         nameEndsWith: ".java",
         connectionType: "stdio"

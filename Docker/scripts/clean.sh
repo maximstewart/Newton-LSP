@@ -12,13 +12,15 @@ function main() {
     cd "${SCRIPTPATH}"
     echo "Working Dir: " $(pwd)
 
-    ID=$(podman ps --filter "ancestor=localhost/newton-lsp:latest" --format "{{.ID}}")
-    if [ "${ID}" != "" ]; then
-        echo "Is up..."
-        exit 1
-    fi
+    podman container prune
+    podman image prune
+    podman volume prune
+    podman network prune
 
-    podman run -p 9999:9999 newton-lsp:latest
+    podman machine stop
+    podman machine reset
+    podman machine init
+    podman machine start
 }
 main $@;
 
