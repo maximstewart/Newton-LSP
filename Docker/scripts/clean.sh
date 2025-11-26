@@ -16,11 +16,6 @@ function main() {
     podman image prune
     podman volume prune
     podman network prune
-
-    podman machine stop
-    podman machine reset
-    podman machine init
-    podman machine start
 }
 main $@;
 

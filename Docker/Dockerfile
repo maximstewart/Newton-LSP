@@ -58,7 +58,9 @@ RUN apt-get install \
     libgirepository1.0-dev \
     libssl-dev libcairo2-dev \
     curl \
+    wget \
     clang \
+    clangd \
     gopls \
     git
 
