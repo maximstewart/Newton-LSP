@@ -1,8 +1,8 @@
 # Newton LSP Server Bridge
 
 ## Credit
-https://github.com/mkslanc/websockets-ls
-https://github.com/lspcontainers/dockerfiles/servers
+* https://github.com/mkslanc/websockets-ls
+* https://github.com/lspcontainers/dockerfiles/servers
 
 ## Overview
 This repo provides a primary Dockerfile (with additional example standalone LSP Dockler files from `lspcontainers`) that packages a number of LSPs and tools into a container along with the src/ folder code.
