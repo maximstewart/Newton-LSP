@@ -23,7 +23,7 @@ function main() {
     CONFIG_HOST="${HOME}/.config/lsps"
     CONFIG_CONTAINER="${HOME}/.config/lsps"
 
-    podman run -d \
+    podman run -d -m 4G \
         -p 9999:9999 \
         -e HOME="${HOME}" \
         -e MAVEN_OPTS="-Duser.home=${HOME}" \
