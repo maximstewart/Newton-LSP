@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# . CONFIG.sh
+. CONFIG.sh
 
 # set -o xtrace       ## To debug scripts
 # set -o errexit      ## To exit on error
@@ -8,11 +8,11 @@
 
 
 function main() {
-    SCRIPTPATH="$( cd "$(dirname "")" >/dev/null 2>&1 ; pwd -P )"
+    SCRIPTPATH="$( cd "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
     cd "${SCRIPTPATH}"
     echo "Working Dir: " $(pwd)
 
-    ID=$(podman ps --filter "ancestor=localhost/newton-lsp:latest" --format "{{.ID}}")
+    ID=$(podman ps --filter "ancestor=localhost/${CONTAINER}:latest" --format "{{.ID}}")
     if [ "${ID}" != "" ]; then
         echo "Is up..."
         exit 1
@@ -32,6 +32,6 @@ function main() {
         -e JDTLS_DATA_PATH="${JDTLS_CONFIG_PATH}/data" \
         -v "${CODE_HOST}":"${CODE_CONTAINER}" \
         -v "${CONFIG_HOST}":"${CONFIG_CONTAINER}" \
-        newton-lsp:latest
+        "${CONTAINER}:latest"
 }
 main $@;

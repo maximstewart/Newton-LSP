@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# . CONFIG.sh
+. scripts/CONFIG.sh
 
 # set -o xtrace       ## To debug scripts
 # set -o errexit      ## To exit on error
@@ -8,10 +8,10 @@
 
 
 function main() {
-    SCRIPTPATH="$( cd "$(dirname "")" >/dev/null 2>&1 ; pwd -P )"
+    SCRIPTPATH="$( cd "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
     cd "${SCRIPTPATH}/.."
     echo "Working Dir: " $(pwd)
 
-    podman build -t newton-lsp -f Docker/Dockerfile .
+    podman build -t "${CONTAINER}" -f Docker/Dockerfile .
 }
 main $@;
