@@ -8,10 +8,15 @@ exports.servers = [
     }, {
         endpointName: "gdscript",
         args: [
-            "./Godot_v4.4-stable_linux.x86_64", ["--headless", "--lsp-port", "9999"]
+            "godot", [
+                "--editor",
+                "--headless",
+                "--lsp-port", "6005",
+                "--path", "{workspace.path}"
+            ]
         ],
         nameEndsWith: ".gd",
-        connectionType: "stdio",
+        connectionType: "ipc",
         relativePath: false
     }, {
 
