@@ -5,6 +5,7 @@ const {servers} = require("./languageServers");
 const {spawn}   = require('child_process');
 const url       = require('url');
 const WebSocket = require('ws');
+const net       = require('net');
 const verbose   = argv.verbose || false;
 
 const {
@@ -27,30 +28,35 @@ console.log("Started websocket server on port: ", _port);
 
 
 
-wss.on('connection', (ws, req) => {
-    // ws://localhost:6005/gdscript?workspace=/yolo
+wss.on('connection', async (ws, req) => {
     const address   = url.parse(req.url, true);
     const pathname  = address.pathname.substring(1);
     const qdata     = address.query;
     const workspace = qdata.workspace;
 
-    handleLanguageConnection(ws, pathname, workspace);
+    await handleLanguageConnection(ws, pathname, workspace);
+
+    ws.send(JSON.stringify({
+        type: 'connected',
+        lang_id: pathname,
+        message: 'LSP Server connection established...',
+    }));
 });
 
 
 
-function handleLanguageConnection(ws, pathname, workspace) {
+async function handleLanguageConnection(ws, pathname, workspace) {
     const server = servers.find(server => server.endpointName === pathname);
-    setupLanguageServer(ws, server, workspace);
+    await setupLanguageServer(ws, server, workspace);
 }
 
-function setupLanguageServer(ws, server, workspace) {
+async function setupLanguageServer(ws, server, workspace) {
     if (!server) return;
 
     const {
         reader,
         writer
-    } = startLanguageServer(server, workspace);
+    } = await startLanguageServer(server, workspace);
 
     server.writer = writer;
 
@@ -81,13 +87,13 @@ function setupLanguageServer(ws, server, workspace) {
     });
 }
 
-function startLanguageServer(languageServer, workspace) {
+async function startLanguageServer(languageServer, workspace) {
     const env  = process.env;
     const args = languageServer.args.flat().map(arg =>
         typeof arg === 'string' ? arg.replace('{workspace.path}', workspace || '') : arg
     ).filter(arg => arg !== '');
 
-    const serverProcess = spawn(args[0], args.slice(1), { env, shell: true });
+    const serverProcess = spawn(args[0], args.slice(1), { env });
 
     serverProcess.stderr.on('data', data => {
         console.error(`${serverProcess.spawnfile} error: ${data}`);
@@ -123,6 +129,17 @@ function startLanguageServer(languageServer, workspace) {
             }
 
             break;
+        case "tcp":
+            if (!languageServer.port) {
+                throw `Language Server Config for ${languageServer.endpointName} must have 'port' value...`;
+            }
+
+            const socket = await connectWithRetry(languageServer.port);
+
+            reader = new StreamMessageReader(socket);
+            writer = new StreamMessageWriter(socket);
+
+            break;
         default:
             throw 'Unknown connection type...';
     }
@@ -131,6 +148,25 @@ function startLanguageServer(languageServer, workspace) {
         reader,
         writer
     };
+}
+
+async function connectWithRetry(port, host = "localhost", retries = 5, delay = 1000) {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+            const socket = net.connect(port, host);
+            console.log(`Connected on attempt ${attempt}...`);
+            return socket;
+        } catch (err) {
+            console.warn(`Attempt ${attempt} failed`);
+
+            if (attempt === retries) {
+                throw new Error(`Failed to connect after ${retries} retries...`);
+            }
+
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            await wait(delay * attempt);
+        }
+    }
 }
 
 function processMessage(message, ws, server) {

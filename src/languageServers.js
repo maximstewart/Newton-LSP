@@ -16,11 +16,10 @@ exports.servers = [
             ]
         ],
         nameEndsWith: ".gd",
-        connectionType: "ipc",
+        connectionType: "tcp",
+        port: 6005,
         relativePath: false
     }, {
-
-
         endpointName: "go",
         args: [
             'gopls', ['-mode=stdio', '-remote=auto']
