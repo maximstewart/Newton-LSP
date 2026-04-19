@@ -1,15 +1,13 @@
 # 1. A: Define a base image
-# FROM scratch
-# FROM busybox
-# FROM alpine:3.22.1
-# FROM alpine:latest
-# FROM python:3.12
-FROM debian:bookworm-slim
+FROM itdominator-base
 
 # 1. B: Set ENV Variables
 ENV NVM_VERSION=0.40.3
 ENV NODE_VERSION=24.9.0
 ENV PYTHON_VERSION=3.12.12
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 ENV NVM_DIR="/root/.nvm"
 ENV PYENV_ROOT="/opt/pyenv"
@@ -27,9 +25,6 @@ ENV PATH="${JDTLS_PATH}/bin:${PATH}"
 ENV PATH="${MAVEN_PATH}/bin:${PATH}"
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 ENV PATH="/opt:${PATH}"
-
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
 
 # 2. Set the working directory inside the container
 WORKDIR /app
@@ -49,51 +44,12 @@ RUN apt-get update
 RUN apt-get install -y \
     --no-install-recommends \
     --no-install-suggests \
-    pkg-config \
-    ca-certificates \
-    libreadline-dev \
-    liblzma-dev \
-    libsqlite3-dev \
-    libncurses5-dev \
-    libncursesw5-dev \
-    libgirepository1.0-dev \
-    libssl-dev libcairo2-dev \
-    bash-completion \
-    parallel \
-    7zip \
-    zip \
-    tar \
-    curl \
-    wget \
-    git \
     clang \
-    clangd \
-    gdb \
     php \
-    gopls \
-    htop \
-    ranger \
-    nano \
-    fzf \
-    bat \
-    less \
-    tree \
-    ripgrep
-
-# RUN apk update
-# RUN apk add --no-cache \
-#     nodejs \
-#     npm \
-#     bash \
-#     bash-completion \
-#     curl \
-#     clang \
-#     pkgconf \
-#     make \
-#     git \
-#     gopls \
-#     gobject-introspection-dev \
-#     cairo-dev
+    lua5.4 \
+    gdb \
+    clangd \
+    gopls
 
 RUN curl -fsSL https://pyenv.run | bash
 RUN pyenv install ${PYTHON_VERSION} && pyenv global ${PYTHON_VERSION} && pyenv local ${PYTHON_VERSION}
