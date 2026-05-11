@@ -1,6 +1,8 @@
 # 1. A: Define a base image
 FROM itdominator-base
 
+ARG USERNAME=itdominator
+
 # 1. B: Set ENV Variables
 ENV NVM_VERSION=0.40.3
 ENV NODE_VERSION=24.9.0
@@ -27,7 +29,7 @@ ENV PATH="${JAVA_HOME}/bin:${PATH}"
 ENV PATH="/opt:${PATH}"
 
 # 2. Set the working directory inside the container
-WORKDIR /app
+WORKDIR /home/${USERNAME}/app
 
 # 3. Copy the requirements and src files
 COPY requirements.txt .
@@ -37,10 +39,7 @@ COPY Docker/scripts/run.sh .
 COPY Docker/opt/ /opt/
 
 # 4. A: Install system level dependencies
-# RUN apt update
-# RUN apt install
-RUN apt-get update
-RUN apt-get install -y \
+RUN apt-get update && apt-get install -y \
     --no-install-recommends \
     --no-install-suggests \
     clang \
@@ -51,7 +50,7 @@ RUN apt-get install -y \
     gopls
 
 # 4. B: Install SDKMAN
-USER abaddon
+USER ${USERNAME}
 RUN curl -fsSL https://get.sdkman.io | bash
 USER root
 
@@ -72,6 +71,8 @@ RUN node --version
 RUN npm --version
 RUN java --version
 
+RUN chown ${USERNAME}:${USERNAME} -R /home/${USERNAME}
+
 # 5. Cleanup
 RUN apt-get autoremove --purge
 RUN apt-get autoclean
@@ -79,8 +80,8 @@ RUN apt-get autoclean
 RUN rm -rf /var/lib/apt/lists/*
 RUN rm -rf /tmp/*
 RUN rm -rf "${NVM_DIR}/.cache"
-RUN rm /app/requirements.txt
+RUN rm /home/${USERNAME}/app/requirements.txt
 
 # 6. Expose Port and define the command used to run the app
 EXPOSE 9999
-CMD ["/app/run.sh"]
+CMD ["/home/itdominator/app/run.sh"]
