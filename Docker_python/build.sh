@@ -14,6 +14,7 @@ function main() {
 
     podman build \
         --build-arg USERNAME="${USER}" \
+        --label "project=${CONTAINER}" \
         -t "${CONTAINER}" \
         -f Docker_python/Dockerfile .
 }
