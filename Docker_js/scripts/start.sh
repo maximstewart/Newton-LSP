@@ -25,6 +25,8 @@ function main() {
     _UID=$(id -u)
     _GID=$(id -g)
 
+    mkdir -p "${CONFIG_HOST}"
+
         # --user "${_UID}:${_GID}" \
     # podman run -d -m 4G \
     podman run -m 4G \
@@ -33,7 +35,7 @@ function main() {
         -e MAVEN_OPTS="-Duser.home=${CONTAINER_HOME}" \
         -e JAVA_TOOL_OPTIONS="-Duser.home=${CONTAINER_HOME}" \
         -e JDTLS_CONFIG_PATH="${CONFIG_CONTAINER}/jdtls" \
-        -e JDTLS_DATA_PATH="${JDTLS_CONFIG_PATH}/data" \
+        -e JDTLS_DATA_PATH="${CONFIG_CONTAINER}/jdtls/data" \
         -v "${CODE_HOST}":"${CODE_CONTAINER}" \
         -v "${CONFIG_HOST}":"${CONFIG_CONTAINER}" \
         "${CONTAINER}:latest"

@@ -74,7 +74,11 @@
     {
         "endpointName": "java",
         "args": [
-            "jdtls"
+            "jdtls",
+            [
+                "-data",
+                "${JDTLS_DATA_PATH}/{workspace.id}"
+            ]
         ],
         "nameEndsWith": ".java",
         "connectionType": "stdio"

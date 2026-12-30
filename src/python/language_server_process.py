@@ -1,6 +1,8 @@
 # Python imports
 import asyncio
+import hashlib
 import os
+import re
 from asyncio.subprocess import DEVNULL
 from asyncio.subprocess import PIPE
 
@@ -13,6 +15,7 @@ from asyncio.subprocess import PIPE
 CONNECT_RETRIES = 5
 CONNECT_DELAY   = 1
 STOP_TIMEOUT    = 5
+ENV_VARIABLE    = re.compile(r"\$\{(\w+)\}")
 
 
 async def start_language_server(server, workspace):
@@ -55,19 +58,38 @@ def check_server_config(server):
         raise ValueError(f"Language Server Config for {server['endpointName']} must have 'port' value...")
 
 def build_server_args(server, workspace):
-    args = [arg.replace("{workspace.path}", workspace) for arg in flatten_args(server["args"])]
+    args = []
+    for arg in server["args"]:
+        group   = arg if isinstance(arg, list) else [arg]
+        missing = find_missing_variables(group)
+
+        # NOTE: An option is of no use without its value, so the whole group is left out.
+        if missing:
+            logger.error(f"Skipping args {group}, not set: {', '.join(missing)}")
+            continue
+
+        args.extend(expand_arg(arg, workspace) for arg in group)
 
     return [arg for arg in args if arg]
 
-def flatten_args(args):
-    flat_args = []
-    for arg in args:
-        if isinstance(arg, list):
-            flat_args.extend(arg)
-        else:
-            flat_args.append(arg)
+def find_missing_variables(args):
+    names = [name for arg in args for name in ENV_VARIABLE.findall(arg)]
 
-    return flat_args
+    return [name for name in names if not os.environ.get(name)]
+
+def expand_arg(arg, workspace):
+    arg = ENV_VARIABLE.sub(lambda match: os.environ[match[1]], arg)
+    arg = arg.replace("{workspace.id}", make_workspace_id(workspace))
+
+    return arg.replace("{workspace.path}", workspace)
+
+def make_workspace_id(workspace):
+    """Returns a folder name that is readable and differs for projects with the same name."""
+    path = os.path.normpath(workspace)
+    name = re.sub(r"[^\w.-]", "_", os.path.basename(path))
+    code = hashlib.sha1(path.encode("utf-8")).hexdigest()[:10]
+
+    return f"{name}-{code}"
 
 async def start_process(args, connection_type):
     stdout = PIPE if connection_type == "stdio" else DEVNULL
