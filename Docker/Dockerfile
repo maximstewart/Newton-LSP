@@ -34,7 +34,7 @@ WORKDIR /home/${USERNAME}/app
 # 3. Copy the requirements and src files
 COPY requirements.txt .
 COPY package.json .
-COPY src/* .
+COPY src/js/* .
 COPY Docker/scripts/run.sh .
 COPY Docker/opt/ /opt/
 
