@@ -12,6 +12,7 @@ exports.servers = [
                 "--editor",
                 "--headless",
                 "--lsp-port", "6005",
+                "--dap-port", "6006",
                 "--path", "{workspace.path}"
             ]
         ],

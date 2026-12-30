@@ -22,8 +22,9 @@ const {
 
 
 
-const _port = 9999;
-const wss   = new WebSocket.Server({port: _port});
+const _port           = 9999;
+const _maxErrorLength = 500;
+const wss             = new WebSocket.Server({port: _port});
 console.log("Started websocket server on port: ", _port);
 
 
@@ -59,6 +60,19 @@ async function setupLanguageServer(ws, server, workspace) {
     } = await startLanguageServer(server, workspace);
 
     server.writer = writer;
+
+    reader.onError(err => {
+        const details = String(err?.message ?? err).slice(0, _maxErrorLength);
+
+        console.error(`Unreadable output from server(${server.endpointName}), message dropped: `);
+        console.error(details);
+    });
+
+    reader.onPartialMessage(info => {
+        console.error(
+            `Incomplete message from server(${server.endpointName}), waited ${info.waitingTime}ms for the rest...`
+        );
+    });
 
     reader.listen(message => {
         if (message.error) {
