@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import os
 import re
+import signal
 from asyncio.subprocess import DEVNULL
 from asyncio.subprocess import PIPE
 
@@ -18,8 +19,12 @@ STOP_TIMEOUT    = 5
 ENV_VARIABLE    = re.compile(r"\$\{(\w+)\}")
 
 
+class LanguageServerError(Exception):
+    """Says why a server could not be started."""
+
+
 async def start_language_server(server, workspace):
-    """Returns the running connection or None if the server could not be started."""
+    """Returns the running connection. Raises LanguageServerError if the server could not be started."""
     check_server_config(server)
 
     args = build_server_args(server, workspace)
@@ -27,8 +32,7 @@ async def start_language_server(server, workspace):
     try:
         process = await start_process(args, server["connectionType"])
     except OSError as error:
-        logger.error(f"Failed to start {args[0]}: {error}")
-        return None
+        raise LanguageServerError(f"Failed to start {args[0]}: {error}") from error
 
     connection = {
         "process": process,
@@ -44,18 +48,17 @@ async def start_language_server(server, workspace):
         try:
             connection["reader"], connection["writer"] = await connect_with_retry(server["port"])
         except OSError as error:
-            logger.error(f"Failed to connect to {args[0]}: {error}")
             await stop_language_server(connection)
-            return None
+            raise LanguageServerError(f"Failed to connect to {args[0]}: {error}") from error
 
     return connection
 
 def check_server_config(server):
     if server["connectionType"] not in ("stdio", "tcp"):
-        raise ValueError(f"Unknown connection type: {server['connectionType']}")
+        raise LanguageServerError(f"Unknown connection type: {server['connectionType']}")
 
     if server["connectionType"] == "tcp" and not server.get("port"):
-        raise ValueError(f"Language Server Config for {server['endpointName']} must have 'port' value...")
+        raise LanguageServerError(f"Language Server Config for {server['endpointName']} must have 'port' value...")
 
 def build_server_args(server, workspace):
     args = []
@@ -127,6 +130,18 @@ def clear_temp_files():
     for entry in os.scandir(TEMP_PATH):
         if not entry.is_file(): continue
         os.unlink(entry.path)
+
+async def get_stop_reason(connection):
+    """Says why a server that closed its output did so."""
+    try:
+        code = await asyncio.wait_for(connection["process"].wait(), STOP_TIMEOUT)
+    except TimeoutError:
+        return "closed its output"
+
+    if code < 0:
+        return f"ended by {signal.Signals(-code).name}"
+
+    return f"exited with code {code}"
 
 async def stop_language_server(connection):
     process = connection["process"]

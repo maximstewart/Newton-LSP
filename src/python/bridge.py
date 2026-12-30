@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 from websockets.exceptions import ConnectionClosed
 
 # Application imports
+from language_server_process import LanguageServerError
+from language_server_process import get_stop_reason
 from language_server_process import start_language_server
 from language_server_process import stop_language_server
 from message_stream import read_message
@@ -36,16 +38,17 @@ async def handle_connection(websocket):
     server     = find_language_server(endpoint_name)
     connection = None
 
-    if server:
+    try:
+        if not server:
+            raise LanguageServerError(f"No server is set up for '{endpoint_name}'")
+
         connection = await start_language_server(server, workspace)
 
-    try:
         await send_connected_message(websocket, endpoint_name)
-
-        if connection:
-            await forward_messages(websocket, server, connection)
-        else:
-            await ignore_client_messages(websocket)
+        await forward_messages(websocket, server, connection)
+    except LanguageServerError as error:
+        logger.error(str(error))
+        await reject_client(websocket, endpoint_name, str(error))
     except ConnectionClosed:
         logger.debug(f"Client disconnected from: {endpoint_name}")
     finally:
@@ -77,13 +80,29 @@ async def send_connected_message(websocket, endpoint_name):
         )
     )
 
-async def ignore_client_messages(websocket):
-    async for _ in websocket:
-        pass
+async def send_stopped_message(websocket, endpoint_name, reason):
+    await websocket.send(
+        json.dumps(
+            {
+                "type": "server-stopped",
+                "lang_id": endpoint_name,
+                "message": reason
+            }
+        )
+    )
+
+async def reject_client(websocket, endpoint_name, reason):
+    try:
+        await send_stopped_message(websocket, endpoint_name, reason)
+
+        # NOTE: Closing on the client would have it reconnect, over and over.
+        async for _ in websocket: pass
+    except ConnectionClosed:
+        logger.debug(f"Client disconnected from: {endpoint_name}")
 
 async def forward_messages(websocket, server, connection):
     server_task = asyncio.create_task(
-        forward_server_messages(connection["reader"], websocket, server)
+        forward_server_messages(connection, websocket, server)
     )
 
     try:
@@ -93,8 +112,9 @@ async def forward_messages(websocket, server, connection):
     finally:
         server_task.cancel()
 
-async def forward_server_messages(reader, websocket, server):
-    name = server["endpointName"]
+async def forward_server_messages(connection, websocket, server):
+    name   = server["endpointName"]
+    reader = connection["reader"]
 
     while True:
         try:
@@ -105,12 +125,12 @@ async def forward_server_messages(reader, websocket, server):
             continue
         except (EOFError, ConnectionError):
             logger.info(f"Server({name}) closed its output...")
+            await report_stopped_server(connection, websocket, name)
             return
 
         if message.get("error"):
             logger.error(f"{server['nameEndsWith']}:")
             logger.error(message["error"])
-            continue
 
         logger.debug(f"From server({name}): ")
         logger.debug(message)
@@ -121,6 +141,14 @@ async def forward_server_messages(reader, websocket, server):
             await websocket.send(json.dumps(message, ensure_ascii = False))
         except ConnectionClosed:
             return
+
+async def report_stopped_server(connection, websocket, name):
+    reason = await get_stop_reason(connection)
+
+    try:
+        await send_stopped_message(websocket, name, reason)
+    except ConnectionClosed:
+        logger.debug(f"Client disconnected from: {name}")
 
 async def forward_client_messages(websocket, writer, server):
     async for text in websocket:

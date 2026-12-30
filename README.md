@@ -46,11 +46,6 @@ Use `Docker_python/` or `Docker_js/`. Both build the image `newton-lsp:latest`, 
 | `~/Coding`                | Projects. The path is the same inside of the container.  |
 | `~/.config/lsps`          | Server config. `jdtls/` in it is `JDTLS_CONFIG_PATH`, and `jdtls/data/` is `JDTLS_DATA_PATH`. |
 
-Other scripts in `scripts/`:
-- `stop.sh` and `interactive-shell.sh` work with the running container.
-- `clean-image.sh` removes this project's stopped containers and old images. It can also shrink the podman machine's disk.
-- `clean.sh` prunes the containers and images of **all** projects.
-
 ##### Option 2 (Python, no container):
 
 1. Install Python 3.11 or newer. The `websockets` library is included in `src/python/libs/`.
