@@ -33,10 +33,9 @@ WORKDIR /home/${USERNAME}/app
 
 # 3. Copy the requirements and src files
 COPY requirements.txt .
-COPY package.json .
-COPY src/js/* .
-COPY Docker/scripts/run.sh .
-COPY Docker/opt/ /opt/
+COPY src/python/ .
+COPY Docker_python/scripts/run.sh .
+COPY opt/ /opt/
 
 # 4. A: Install system level dependencies
 RUN apt-get update && apt-get install -y \
@@ -65,8 +64,6 @@ RUN . "${NVM_DIR}/nvm.sh" && nvm install ${NODE_VERSION}
 RUN . "${NVM_DIR}/nvm.sh" && nvm use v${NODE_VERSION}
 RUN . "${NVM_DIR}/nvm.sh" && nvm alias default v${NODE_VERSION}
 
-RUN npm install
-
 RUN node --version
 RUN npm --version
 RUN java --version
@@ -84,4 +81,4 @@ RUN rm /home/${USERNAME}/app/requirements.txt
 
 # 6. Expose Port and define the command used to run the app
 EXPOSE 9999
-CMD ["/home/itdominator/app/run.sh"]
+CMD ["./run.sh"]

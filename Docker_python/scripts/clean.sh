@@ -1,6 +1,6 @@
 #!/bin/bash
 
-. scripts/CONFIG.sh
+. CONFIG.sh
 
 # set -o xtrace       ## To debug scripts
 # set -o errexit      ## To exit on error
@@ -9,12 +9,13 @@
 
 function main() {
     SCRIPTPATH="$( cd "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
-    cd "${SCRIPTPATH}/.."
+    cd "${SCRIPTPATH}"
     echo "Working Dir: " $(pwd)
 
-    podman build \
-        --build-arg USERNAME="${USER}" \
-        -t "${CONTAINER}" \
-        -f Docker/Dockerfile .
+    podman container prune
+    podman image prune
+    podman volume prune
+    podman network prune
 }
 main $@;
+
